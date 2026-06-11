@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a3a5c">
+<title>BP Tracker</title>
+<style>
+  :root {
+    --navy: #1a3a5c;
+    --navy-mid: #2a5298;
+    --blue-light: #e8f0fa;
+    --accent: #2a7de1;
+    --accent-soft: #d0e4f7;
+    --ok: #2e7d5e;
+    --warn: #c0392b;
+    --text: #1a1a2e;
+    --muted: #6b7a8d;
+    --border: #d1dce8;
+    --bg: #f4f7fb;
+    --white: #ffffff;
+    --radius: 12px;
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 16px 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .header-icon { font-size: 22px; line-height: 1; }
+  header h1 { font-size: 17px; font-weight: 600; letter-spacing: 0.3px; }
+  .header-sub { font-size: 11px; color: #a8c4e0; margin-top: 1px; }
+
+  .tab-bar {
+    display: flex;
+    background: var(--navy);
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 0;
+    background: none;
+    border: none;
+    color: #7fafd4;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s;
+  }
+  .tab-btn.active { color: white; border-bottom-color: #2a7de1; }
+
+  .view { display: none; padding: 20px; }
+  .view.active { display: block; }
+
+  .datetime-strip {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .datetime-strip .date { font-size: 15px; font-weight: 600; color: var(--navy); }
+  .datetime-strip .time { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .datetime-dot { width: 8px; height: 8px; border-radius: 50%; background: #2e7d5e; }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .card-header {
+    background: var(--blue-light);
+    padding: 10px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--navy-mid);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .readings-grid { padding: 12px 16px 0; }
+  .grid-header {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .grid-header span {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: center;
+  }
+  .grid-header span:first-child { text-align: left; }
+
+  .reading-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .row-label { font-size: 12px; font-weight: 600; color: var(--muted); padding-top: 8px; }
+
+  input[type="number"] {
+    width: 100%;
+    padding: 9px 6px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 16px;
+    font-family: var(--font);
+    font-weight: 500;
+    text-align: center;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+  input[type="number"]:focus { outline: none; border-color: var(--accent); background: white; }
+  input[type="number"]::placeholder { color: #c0ccd8; font-size: 13px; }
+
+  .avg-bar {
+    margin: 4px 16px 16px;
+    background: var(--blue-light);
+    border: 1px solid var(--accent-soft);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .avg-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--navy-mid);
+    margin-bottom: 4px;
+  }
+  .avg-value { font-size: 22px; font-weight: 700; color: var(--navy); letter-spacing: -0.5px; }
+  .avg-value span { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .avg-hr { text-align: right; }
+  .avg-hr .avg-value { font-size: 20px; }
+
+  .save-btn {
+    display: block;
+    width: calc(100% - 32px);
+    margin: 0 16px 16px;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.2px;
+  }
+  .save-btn:active { transform: scale(0.98); background: #1f6dcc; }
+  .save-btn:disabled { background: #a0b8d0; cursor: not-allowed; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--ok);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat-card.full { grid-column: 1/-1; }
+  .stat-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .stat-bp { font-size: 26px; font-weight: 700; color: var(--navy); letter-spacing: -0.5px; line-height: 1; }
+  .stat-unit { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .stat-count { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .history-entry {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .history-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+  .history-date { font-size: 13px; font-weight: 600; color: var(--navy); }
+  .history-time { font-size: 12px; color: var(--muted); }
+  .history-avg { font-size: 18px; font-weight: 700; color: var(--navy); text-align: right; line-height: 1.2; }
+  .history-avg-sub { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .history-readings {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .hist-reading {
+    background: var(--bg);
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .hist-reading-label { font-size: 9px; font-weight: 600; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+  .hist-reading-val { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 2px; }
+  .hist-reading-hr { font-size: 11px; color: var(--muted); }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: #c0ccd8;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 2px 4px;
+    margin-top: -2px;
+    margin-left: 8px;
+  }
+  .delete-btn:hover { color: var(--warn); }
+
+  .export-btn {
+    display: block;
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 13px;
+    background: var(--white);
+    color: var(--navy-mid);
+    border: 1.5px solid var(--accent-soft);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .export-btn:hover { background: var(--blue-light); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="header-icon">🫀</div>
+    <div>
+      <h1>BP Tracker</h1>
+      <div class="header-sub">Blood Pressure &amp; Heart Rate</div>
+    </div>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-record" onclick="showView('record', this)">Record</button>
+  <button class="tab-btn" id="tab-stats" onclick="showView('stats', this)">Statistics</button>
+  <button class="tab-btn" id="tab-history" onclick="showView('history', this)">History</button>
+</div>
+
+<!-- RECORD -->
+<div id="view-record" class="view active">
+  <div class="datetime-strip">
+    <div>
+      <div class="date" id="display-date"></div>
+      <div class="time" id="display-time"></div>
+    </div>
+    <div class="datetime-dot"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Enter 3 Readings</div>
+    <div class="readings-grid">
+      <div class="grid-header">
+        <span></span><span>SYS</span><span>DIA</span><span>HR</span>
+      </div>
+      <div class="reading-row">
+        <span class="row-label">1</span>
+        <input type="number" id="s1" placeholder="120" min="60" max="250" inputmode="numeric" oninput="updateAvg()">
+        <input type="number" id="d1" placeholder="80" min="40" max="150" inputmode="numeric" oninput="updateAvg()">
+        <input type="number" id="h1" placeholder="70" min="30" max="220" inputmode="numeric" oninput="updateAvg()">
+      </div>
+      <div class="reading-row">
+        <span class="row-label">2</span>
+        <input type="number" id="s2" placeholder="120" min="60" max="250" inputmode="numeric" oninput="updateAvg()">
+        <input type="number" id="d2" placeholder="80" min="40" max="150" inputmode="numeric" oninput="updateAvg()">
+        <input type="number" id="h2" placeholder="70" min="30" max="220" inputmode="numeric" oninput="updateAvg()">
+      </div>
+      <div class="reading-row">
+        <span class="row-label">3</span>
+        <input type="number" id="s3" placeholder="120" min="60" max="250" inputmode="numeric" oninput="updateAvg()">
+        <input type="number" id="d3" placeholder="80" min="40" max="150" inputmode="numeric" oninput="updateAvg()">
+        <input type="number" id="h3" placeholder="70" min="30" max="220" inputmode="numeric" oninput="updateAvg()">
+      </div>
+    </div>
+    <div class="avg-bar">
+      <div>
+        <div class="avg-label">Session Average</div>
+        <div class="avg-value" id="avg-bp">—/—<span>mmHg</span></div>
+      </div>
+      <div class="avg-hr">
+        <div class="avg-label">Heart Rate</div>
+        <div class="avg-value" id="avg-hr">—<span>bpm</span></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="save-btn" id="save-btn" onclick="saveReading()" disabled>Save Reading</button>
+</div>
+
+<!-- STATS -->
+<div id="view-stats" class="view">
+  <div class="section-label">Last 7 Days</div>
+  <div class="stats-row" id="week-stats"></div>
+  <div class="section-label">All Time</div>
+  <div class="stats-row" id="all-stats"></div>
+</div>
+
+<!-- HISTORY -->
+<div id="view-history" class="view">
+  <button class="export-btn" onclick="exportCSV()">⬇ Export to CSV</button>
+  <div id="history-list"></div>
+</div>
+
+<div class="toast" id="toast">Saved ✓</div>
+
+<script>
+  // Clock
+  function updateClock() {
+    const now = new Date();
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('display-date').textContent =
+      days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    document.getElementById('display-time').textContent =
+      now.toLocaleTimeString('en-IE', {hour:'2-digit', minute:'2-digit', hour12:false});
+  }
+  updateClock();
+  setInterval(updateClock, 10000);
+
+  // Storage
+  function loadData() {
+    try { return JSON.parse(localStorage.getItem('bp_readings') || '[]'); }
+    catch(e) { return []; }
+  }
+  function saveData(data) { localStorage.setItem('bp_readings', JSON.stringify(data)); }
+
+  // Input helpers
+  function getVal(id) {
+    var v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) ? null : v;
+  }
+
+  // Live average
+  function updateAvg() {
+    var sys = [getVal('s1'),getVal('s2'),getVal('s3')].filter(function(v){return v!==null;});
+    var dia = [getVal('d1'),getVal('d2'),getVal('d3')].filter(function(v){return v!==null;});
+    var hr  = [getVal('h1'),getVal('h2'),getVal('h3')].filter(function(v){return v!==null;});
+    function avg(a){ return a.length ? Math.round(a.reduce(function(x,y){return x+y;},0)/a.length) : null; }
+    var as=avg(sys), ad=avg(dia), ah=avg(hr);
+    document.getElementById('avg-bp').innerHTML =
+      (as!==null&&ad!==null) ? as+'/'+ad+'<span>mmHg</span>' : '—/—<span>mmHg</span>';
+    document.getElementById('avg-hr').innerHTML =
+      ah!==null ? ah+'<span>bpm</span>' : '—<span>bpm</span>';
+    var all=[getVal('s1'),getVal('s2'),getVal('s3'),getVal('d1'),getVal('d2'),getVal('d3'),getVal('h1'),getVal('h2'),getVal('h3')];
+    document.getElementById('save-btn').disabled = all.some(function(v){return v===null;});
+  }
+
+  // Save reading
+  function saveReading() {
+    var now = new Date();
+    var readings = [
+      {sys:getVal('s1'),dia:getVal('d1'),hr:getVal('h1')},
+      {sys:getVal('s2'),dia:getVal('d2'),hr:getVal('h2')},
+      {sys:getVal('s3'),dia:getVal('d3'),hr:getVal('h3')}
+    ];
+    var entry = {
+      id: now.getTime(),
+      timestamp: now.toISOString(),
+      readings: readings,
+      avg: {
+        sys: Math.round((readings[0].sys+readings[1].sys+readings[2].sys)/3),
+        dia: Math.round((readings[0].dia+readings[1].dia+readings[2].dia)/3),
+        hr:  Math.round((readings[0].hr+readings[1].hr+readings[2].hr)/3)
+      }
+    };
+    var data = loadData();
+    data.unshift(entry);
+    saveData(data);
+    ['s1','s2','s3','d1','d2','d3','h1','h2','h3'].forEach(function(id){ document.getElementById(id).value=''; });
+    updateAvg();
+    showToast('Reading saved ✓');
+  }
+
+  // Toast
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2500);
+  }
+
+  // Views
+  function showView(name, btn) {
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+    document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('view-'+name).classList.add('active');
+    btn.classList.add('active');
+    if(name==='stats') renderStats();
+    if(name==='history') renderHistory();
+  }
+
+  // Stats
+  function calcAvg(entries) {
+    if(!entries.length) return null;
+    return {
+      sys: Math.round(entries.reduce(function(a,e){return a+e.avg.sys;},0)/entries.length),
+      dia: Math.round(entries.reduce(function(a,e){return a+e.avg.dia;},0)/entries.length),
+      hr:  Math.round(entries.reduce(function(a,e){return a+e.avg.hr; },0)/entries.length),
+      count: entries.length
+    };
+  }
+
+  function renderStatCards(containerId, label, avg, suffix) {
+    var el = document.getElementById(containerId);
+    if(!avg) {
+      el.innerHTML = '<div class="stat-card full"><div class="stat-tag">'+label+'</div><div class="stat-bp" style="color:var(--muted)">No data yet</div></div>';
+      return;
+    }
+    el.innerHTML =
+      '<div class="stat-card"><div class="stat-tag">'+label+' — Blood Pressure</div>' +
+      '<div class="stat-bp">'+avg.sys+'/'+avg.dia+'</div>' +
+      '<div class="stat-unit">mmHg</div>' +
+      '<div class="stat-count">'+avg.count+' session'+(avg.count>1?'s':'')+' '+suffix+'</div></div>' +
+      '<div class="stat-card"><div class="stat-tag">'+label+' — Heart Rate</div>' +
+      '<div class="stat-bp">'+avg.hr+'</div>' +
+      '<div class="stat-unit">bpm</div>' +
+      '<div class="stat-count">'+avg.count+' session'+(avg.count>1?'s':'')+' '+suffix+'</div></div>';
+  }
+
+  function renderStats() {
+    var data = loadData();
+    var cutoff = new Date(Date.now() - 7*24*60*60*1000);
+    var weekData = data.filter(function(e){ return new Date(e.timestamp) >= cutoff; });
+    renderStatCards('week-stats', 'Last 7 Days', calcAvg(weekData), 'this week');
+    renderStatCards('all-stats', 'All Time', calcAvg(data), 'total');
+  }
+
+  // History
+  function renderHistory() {
+    var data = loadData();
+    var el = document.getElementById('history-list');
+    if(!data.length) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No readings recorded yet.<br>Go to Record to add your first reading.</p></div>';
+      return;
+    }
+    var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    el.innerHTML = data.map(function(entry) {
+      var d = new Date(entry.timestamp);
+      var dateStr = days[d.getDay()]+' '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+      var timeStr = d.toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit',hour12:false});
+      var cols = entry.readings.map(function(r,i){
+        return '<div class="hist-reading">' +
+          '<div class="hist-reading-label">Reading '+(i+1)+'</div>' +
+          '<div class="hist-reading-val">'+r.sys+'/'+r.dia+'</div>' +
+          '<div class="hist-reading-hr">'+r.hr+' bpm</div>' +
+          '</div>';
+      }).join('');
+      return '<div class="history-entry">' +
+        '<div class="history-meta">' +
+          '<div><div class="history-date">'+dateStr+'</div><div class="history-time">'+timeStr+'</div></div>' +
+          '<div style="display:flex;align-items:flex-start">' +
+            '<div class="history-avg">'+entry.avg.sys+'/'+entry.avg.dia+'<div class="history-avg-sub">'+entry.avg.hr+' bpm avg</div></div>' +
+            '<button class="delete-btn" onclick="deleteEntry('+entry.id+')" title="Delete">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="history-readings">'+cols+'</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function deleteEntry(id) {
+    if(!confirm('Delete this reading?')) return;
+    saveData(loadData().filter(function(e){ return e.id!==id; }));
+    renderHistory();
+  }
+
+  // CSV Export
+  function exportCSV() {
+    var data = loadData();
+    if(!data.length){ showToast('No data to export'); return; }
+    var rows = ['Date,Time,R1 Sys,R1 Dia,R1 HR,R2 Sys,R2 Dia,R2 HR,R3 Sys,R3 Dia,R3 HR,Avg Sys,Avg Dia,Avg HR'];
+    data.forEach(function(e) {
+      var d = new Date(e.timestamp);
+      var date = ('0'+d.getDate()).slice(-2)+'/'+ ('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();
+      var time = d.toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit',hour12:false});
+      var r = e.readings;
+      rows.push([date,time,r[0].sys,r[0].dia,r[0].hr,r[1].sys,r[1].dia,r[1].hr,r[2].sys,r[2].dia,r[2].hr,e.avg.sys,e.avg.dia,e.avg.hr].join(','));
+    });
+    var blob = new Blob([rows.join('\n')], {type:'text/csv'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'bp_readings_'+new Date().toISOString().slice(0,10)+'.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV exported ✓');
+  }
+</script>
+</body>
+</html>
